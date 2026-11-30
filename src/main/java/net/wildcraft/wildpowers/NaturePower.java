@@ -1,5 +1,8 @@
 package net.wildcraft.wildpowers;
 
+import org.bukkit.util.Vector;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
@@ -10,8 +13,10 @@ public final class NaturePower extends Power {
 
     public NaturePower() {
         super("nature", "Nature", "#3CC83C");
-        abilities.add(new NatureBurst(this)); abilities.add(new RootTrap(this)); abilities.add(new NatureRegeneration(this));
+        abilities.add(new NatureBurst(this)); abilities.add(new RootTrap(this)); abilities.add(new NatureRegeneration(this)); abilities.add(new VineWhip(this));
     }
+
+    @Override public Particle ambientParticle() { return Particle.HAPPY_VILLAGER; }
 
     @Override public void activation(Player p) {
         Location c = p.getLocation().add(0, 1, 0);
@@ -75,6 +80,28 @@ public final class NaturePower extends Power {
                 Fx.ring(p.getLocation().add(0, 0.1 + t * 0.03, 0), 0.9, 12, l -> Fx.dust(l, GREEN, 1.1f, 1, 0));
                 return room > 0;
             });
+            return true;
+        }
+    }
+
+    static final class VineWhip extends Ability {
+        VineWhip(Power p) { super(p, "vine_whip", "Vine Whip"); }
+        @Override public boolean cast(Player p) {
+            double range = num("range", 12);
+            Location eye = p.getEyeLocation(); World w = p.getWorld();
+            RayTraceResult r = w.rayTraceEntities(eye, eye.getDirection(), range, 0.7, e -> e instanceof LivingEntity le && Combat.targetable(p, le));
+            if (r == null || !(r.getHitEntity() instanceof LivingEntity t)) return fail(p, "No target in range.");
+            RayTraceResult br = w.rayTraceBlocks(eye, eye.getDirection(), r.getHitPosition().distance(eye.toVector()), FluidCollisionMode.NEVER, true);
+            if (br != null) return fail(p, "Something is blocking the way.");
+            Location from = eye.clone().add(0, -0.4, 0), to = t.getLocation().add(0, 1, 0);
+            Fx.sound(from, Sound.BLOCK_VINE_BREAK, 1.2f, 0.7f); Fx.sound(from, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f, 0.7f);
+            Fx.line(from, to, 0.4, l -> { Fx.block(l, Material.VINE, 2, 0.1); leafy(l); });
+            if (Combat.hit(p, t, num("damage", 5))) {
+                Vector v = p.getLocation().toVector().subtract(t.getLocation().toVector()).setY(0);
+                if (v.lengthSquared() > 2.25) Combat.push(t, v.normalize().multiply(num("pull", 1.1)).setY(0.25));
+                Combat.slow(t, (int) num("slow-ticks", 20), (int) num("slow-amplifier", 1));
+                Fx.p(to, Particle.HAPPY_VILLAGER, 15, 0.4, 0.5, 0.4, 0);
+            }
             return true;
         }
     }

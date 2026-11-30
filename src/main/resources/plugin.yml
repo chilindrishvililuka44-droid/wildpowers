@@ -8,7 +8,7 @@ commands:
   wildpowers:
     aliases: [power, powers, wp]
     description: WildPowers main command
-    usage: /<command> <list|info|cards|give|set|cast|select|reload>
+    usage: /<command> <list|info|cards|give|set|level|xp|cast|reload>
 permissions:
   wildpowers.use:
     default: true

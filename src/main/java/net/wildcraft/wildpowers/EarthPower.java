@@ -1,5 +1,7 @@
 package net.wildcraft.wildpowers;
 
+import org.bukkit.util.Vector;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -14,8 +16,10 @@ public final class EarthPower extends Power {
 
     public EarthPower() {
         super("earth", "Earth", "#8B5A2B");
-        abilities.add(new Earthquake(this)); abilities.add(new StoneShield(this)); abilities.add(new EarthPunch(this));
+        abilities.add(new Earthquake(this)); abilities.add(new StoneShield(this)); abilities.add(new EarthPunch(this)); abilities.add(new BoulderThrow(this));
     }
+
+    @Override public Particle ambientParticle() { return Particle.CRIT; }
 
     @Override public void activation(Player p) {
         Location c = p.getLocation().add(0, 0.3, 0);
@@ -96,6 +100,25 @@ public final class EarthPower extends Power {
             Waves.forward(p, p.getLocation(), p.getLocation().getDirection(), num("range", 11), 1.0, 1.3,
                     (pt, t) -> { Fx.block(pt.clone().add(0, 0.4, 0), under(pt), 6, 0.3); if (t % 3 == 0) Fx.sound(pt, Sound.BLOCK_STONE_BREAK, 0.6f, 0.7f); },
                     (e, d) -> { if (Combat.hit(p, e, dmg)) Combat.push(e, d.clone().multiply(kb).setY(0.5)); });
+            return true;
+        }
+    }
+
+    static final class BoulderThrow extends Ability {
+        BoulderThrow(Power p) { super(p, "boulder_throw", "Boulder Throw"); }
+        @Override public boolean cast(Player p) {
+            final Vector dir = p.getEyeLocation().getDirection().normalize();
+            double radius = num("radius", 2.8), dmg = num("damage", 7), kb = num("knockback", 1.3);
+            Fx.sound(p.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 0.5f);
+            Bolt.launch(p, dir, num("speed", 1.0), num("range", 30), 1.0,
+                    l -> { Fx.block(l, Material.STONE, 6, 0.25); Fx.block(l, Material.COBBLESTONE, 3, 0.2); Fx.p(l, Particle.POOF, 1, 0.1, 0.1, 0.1, 0.02); },
+                    (loc, hit) -> {
+                        Fx.block(loc, Material.STONE, 60, 0.8); Fx.block(loc, Material.COARSE_DIRT, 25, 0.8);
+                        Fx.p(loc, Particle.EXPLOSION, 1, 0, 0, 0, 0);
+                        Fx.sound(loc, Sound.BLOCK_STONE_BREAK, 1.5f, 0.5f); Fx.sound(loc, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 0.8f);
+                        for (LivingEntity e : loc.getWorld().getNearbyLivingEntities(loc, radius))
+                            if (Combat.hit(p, e, dmg)) Combat.push(e, Combat.away(loc, e.getLocation(), kb, 0.5));
+                    });
             return true;
         }
     }

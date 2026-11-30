@@ -1,5 +1,7 @@
 package net.wildcraft.wildpowers;
 
+import java.util.List;
+import java.util.ArrayList;
 import org.bukkit.*;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -13,8 +15,10 @@ public final class ThunderPower extends Power {
 
     public ThunderPower() {
         super("thunder", "Thunder", "#FFE61E");
-        abilities.add(new LightningDash(this)); abilities.add(new ThunderStrike(this)); abilities.add(new ElectricAura(this));
+        abilities.add(new LightningDash(this)); abilities.add(new ThunderStrike(this)); abilities.add(new ElectricAura(this)); abilities.add(new ChainLightning(this));
     }
+
+    @Override public Particle ambientParticle() { return Particle.ELECTRIC_SPARK; }
 
     @Override public void activation(Player p) {
         Location c = p.getLocation().add(0, 1, 0);
@@ -118,6 +122,36 @@ public final class ThunderPower extends Power {
                 }
                 return true;
             });
+            return true;
+        }
+    }
+
+    static final class ChainLightning extends Ability {
+        ChainLightning(Power p) { super(p, "chain_lightning", "Chain Lightning"); }
+        @Override public boolean cast(Player p) {
+            double range = num("range", 22);
+            Location eye = p.getEyeLocation(); World w = p.getWorld();
+            RayTraceResult r = w.rayTraceEntities(eye, eye.getDirection(), range, 0.8, e -> e instanceof LivingEntity le && Combat.targetable(p, le));
+            if (r == null || !(r.getHitEntity() instanceof LivingEntity first)) return fail(p, "No target in sight.");
+            RayTraceResult br = w.rayTraceBlocks(eye, eye.getDirection(), r.getHitPosition().distance(eye.toVector()), FluidCollisionMode.NEVER, true);
+            if (br != null) return fail(p, "Something is blocking the way.");
+            int max = (int) num("max-targets", 4); double cr = num("chain-radius", 6), dmg = num("damage", 5), fall = num("falloff", 0.8);
+            List<LivingEntity> hit = new ArrayList<>();
+            LivingEntity cur = first; Location from = eye.clone().add(0, -0.3, 0); double d = dmg;
+            Fx.sound(eye, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.5f, 1.9f);
+            while (cur != null && hit.size() < max) {
+                Location to = cur.getLocation().add(0, 1, 0);
+                Fx.arc(from, to, ThunderPower::spark);
+                if (Combat.hit(p, cur, d)) { Fx.p(to, Particle.ELECTRIC_SPARK, 20, 0.3, 0.5, 0.3, 0.3); Fx.sound(to, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.6f, 1.8f); }
+                hit.add(cur); d *= fall; from = to;
+                LivingEntity next = null; double bd = cr * cr;
+                for (LivingEntity e : w.getNearbyLivingEntities(to, cr)) {
+                    if (hit.contains(e) || !Combat.targetable(p, e)) continue;
+                    double dd = e.getLocation().distanceSquared(cur.getLocation());
+                    if (dd < bd) { bd = dd; next = e; }
+                }
+                cur = next;
+            }
             return true;
         }
     }

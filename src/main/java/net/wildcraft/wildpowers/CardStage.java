@@ -25,7 +25,7 @@ public final class CardStage {
     private static final Map<String, String> SUB = Map.of(
             "thunder", "Master of Lightning", "shadow", "Master of Darkness", "nature", "Master of Life",
             "fire", "Master of Flames", "earth", "Master of the Ground", "wind", "Master of the Sky",
-            "ocean", "Master of Water", "void", "Master of Space");
+            "ocean", "Master of Water", "void", "Master of Space", "admin", "Overlord - Admins only");
 
     private static final class Card {
         Power power; TextDisplay display; Location center; int[] rgb; float scale;
@@ -77,12 +77,15 @@ public final class CardStage {
         if (f.lengthSquared() < 1e-4) f = new Vector(0, 0, 1);
         f.normalize();
         Vector right = new Vector(-f.getZ(), 0, f.getX());
-        List<Power> list = new ArrayList<>(pm.all());
-        for (int i = 0; i < list.size(); i++) {
+        List<Power> list = new ArrayList<>();
+        for (Power pw0 : pm.all()) if (!pw0.id.equals("admin") || player.hasPermission("wildpowers.admin")) list.add(pw0);
+        int n = list.size(), cols = n > 8 ? 3 : 4, rows = (n + cols - 1) / cols;
+        for (int i = 0; i < n; i++) {
             Power pw = list.get(i);
-            int col = i % 4, row = i / 4;
-            Location c = eye.clone().add(f.clone().multiply(3.2 + Math.abs(col - 1.5) * 0.2))
-                    .add(right.clone().multiply((col - 1.5) * spacing)).add(0, row == 0 ? 0.75 : -0.75, 0);
+            int col = i % cols, row = i / cols;
+            double cx = col - (cols - 1) / 2.0, cy = (rows - 1) / 2.0 - row;
+            Location c = eye.clone().add(f.clone().multiply(3.2 + Math.abs(cx) * 0.2))
+                    .add(right.clone().multiply(cx * spacing)).add(0, cy * 1.5, 0);
             int v = Integer.parseInt(pw.tag.substring(1), 16);
             Card card = new Card();
             card.power = pw; card.center = c; card.scale = scale;
@@ -147,7 +150,7 @@ public final class CardStage {
         close(player);
         if (pm.getPower(player) != null) return;
         pm.setPower(player, pw);
-        player.sendMessage(mm("<" + pw.tag + ">You chose <bold>" + pw.name + "</bold>! F = cast, Shift+F = switch ability."));
+        player.sendMessage(mm("<" + pw.tag + ">You chose <bold>" + pw.name + "</bold>! F = power mode, then keys 1-4 cast."));
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
         at.getWorld().spawnParticle(Particle.END_ROD, at, 20, 0.4, 0.5, 0.4, 0.05); // visible to nearby players
         pw.activation(player);

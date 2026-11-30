@@ -15,8 +15,10 @@ public final class FirePower extends Power {
 
     public FirePower() {
         super("fire", "Fire", "#FF5A1F");
-        abilities.add(new Fireball(this)); abilities.add(new FlameDash(this)); abilities.add(new InfernoRing(this));
+        abilities.add(new Fireball(this)); abilities.add(new FlameDash(this)); abilities.add(new InfernoRing(this)); abilities.add(new MeteorStrike(this));
     }
+
+    @Override public Particle ambientParticle() { return Particle.FLAME; }
 
     @Override public void activation(Player p) {
         Location c = p.getLocation().add(0, 1, 0);
@@ -80,6 +82,37 @@ public final class FirePower extends Power {
             Fx.sound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.5f); Fx.sound(c, Sound.ITEM_FIRECHARGE_USE, 1f, 0.6f);
             Waves.ring(p, c, num("radius", 6.5), 9, l -> { FirePower.flame(l); Fx.p(l.clone().add(0, 0.4, 0), Particle.FLAME, 1, 0.1, 0.2, 0.1, 0.02); },
                     (e, center) -> { if (Combat.hit(p, e, dmg)) { ignite(e, ft); Combat.push(e, Combat.away(center, e.getLocation(), kb, 0.3)); } });
+            return true;
+        }
+    }
+
+    static final class MeteorStrike extends Ability {
+        MeteorStrike(Power p) { super(p, "meteor_strike", "Meteor Strike"); }
+        @Override public boolean cast(Player p) {
+            final Location t = Movement.targetPoint(p, num("range", 28));
+            final double radius = num("radius", 4.5), dmg = num("damage", 8), kb = num("knockback", 1.3);
+            final int ft = (int) num("fire-ticks", 80), delay = Math.max(6, (int) num("delay", 24));
+            Fx.sound(t, Sound.ITEM_FIRECHARGE_USE, 1.2f, 0.5f);
+            Fx.task(1, delay, k -> {
+                if (!p.isOnline()) return false;
+                double prog = (k + 1) / (double) delay;
+                Fx.ring(t.clone().add(0, 0.15, 0), radius * (0.6 + 0.4 * Math.sin(k * 0.6)), 24, l -> { Fx.dust(l, RED, 1.4f, 1, 0); Fx.p(l, Particle.FLAME, 1, 0, 0, 0, 0.01); });
+                Location m = t.clone().add(0, 22 * (1 - prog) + 0.5, 0);
+                Fx.p(m, Particle.FLAME, 12, 0.5, 0.5, 0.5, 0.05); Fx.p(m, Particle.LAVA, 4, 0.4, 0.4, 0.4, 0);
+                Fx.dust(m, ORANGE, 2.5f, 8, 0.5); Fx.p(m, Particle.LARGE_SMOKE, 3, 0.4, 0.4, 0.4, 0.02);
+                return true;
+            });
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!p.isOnline()) return;
+                Fx.p(t, Particle.EXPLOSION, 6, radius / 2, 0.5, radius / 2, 0);
+                Fx.p(t, Particle.FLAME, 120, radius / 2, 0.8, radius / 2, 0.2); Fx.p(t, Particle.LAVA, 30, radius / 2, 0.5, radius / 2, 0);
+                Fx.sound(t, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 0.7f);
+                Fx.task(1, 7, k -> { Fx.ring(t.clone().add(0, 0.2, 0), radius * (k + 1) / 7.0, 28, FirePower::flame); return true; });
+                for (LivingEntity e : t.getWorld().getNearbyLivingEntities(t, radius)) {
+                    if (e.getLocation().distanceSquared(t) > radius * radius) continue;
+                    if (Combat.hit(p, e, dmg)) { ignite(e, ft); Combat.push(e, Combat.away(t, e.getLocation(), kb, 0.6)); }
+                }
+            }, delay);
             return true;
         }
     }

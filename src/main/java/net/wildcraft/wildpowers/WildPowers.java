@@ -15,6 +15,7 @@ public final class WildPowers extends JavaPlugin {
         inst = this;
         saveDefaultConfig();
         manager = new PowerManager(this);
+        manager.start();
         getServer().getPluginManager().registerEvents(new PowerListener(manager), this);
         PowerCommand cmd = new PowerCommand(manager);
         getCommand("wildpowers").setExecutor(cmd);
@@ -22,6 +23,6 @@ public final class WildPowers extends JavaPlugin {
     }
 
     @Override public void onDisable() {
-        for (Player p : Bukkit.getOnlinePlayers()) { ShadowPower.breakCloak(p); EarthPower.clearShield(p); CardStage.close(p); }
+        for (Player p : Bukkit.getOnlinePlayers()) { ShadowPower.breakCloak(p); EarthPower.clearShield(p); CardStage.close(p); manager.exitMode(p); manager.sidebar().restore(p); }
     }
 }

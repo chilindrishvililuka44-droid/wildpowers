@@ -20,7 +20,7 @@ public final class PowerCommand implements CommandExecutor, TabCompleter {
                 if (!(s instanceof Player p)) return true;
                 Power pw = pm.getPower(p);
                 if (pw == null) { p.sendMessage(mm("<red>You have no power. Use /wp cards to choose one.")); return true; }
-                p.sendMessage(mm("<" + pw.tag + "><bold>" + pw.name + "</bold> <gray>(F = cast selected, Shift+F = cycle, /wp cast <1-3>)"));
+                p.sendMessage(mm("<" + pw.tag + "><bold>" + pw.name + "</bold> <gray>(F = power mode, then 1-4 to cast)"));
                 int i = 1; for (Ability ab : pw.abilities()) p.sendMessage(mm("<gray>" + (i++) + ". <white>" + ab.name + " <dark_gray>- cooldown " + (int) ab.cooldown() + "s"));
             }
             case "cards" -> {
@@ -54,28 +54,36 @@ public final class PowerCommand implements CommandExecutor, TabCompleter {
                 s.sendMessage(mm("<green>Set " + t.getName() + " to " + (pw == null ? "none" : pw.name)));
                 t.sendMessage(mm(pw == null ? "<gray>Your power was removed." : "<" + pw.tag + ">You now wield " + pw.name + "!"));
             }
+            case "level", "xp" -> {
+                if (!s.hasPermission("wildpowers.admin")) { s.sendMessage(mm("<red>No permission.")); return true; }
+                Player t = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : null; int n;
+                try { n = Integer.parseInt(a[2]); } catch (Exception ex) { s.sendMessage(mm("<red>Usage: /wp " + sub + " <player> <number>")); return true; }
+                if (t == null) { s.sendMessage(mm("<red>Player not found.")); return true; }
+                if (sub.equals("level")) pm.levels().set(t, n, 0); else pm.levels().addXp(t, n);
+                s.sendMessage(mm("<green>Done. " + t.getName() + " is now level " + pm.levels().level(t) + "."));
+            }
             case "cast", "select" -> {
                 if (!(s instanceof Player p)) return true;
-                int i; try { i = Integer.parseInt(a[1]) - 1; } catch (Exception ex) { s.sendMessage(mm("<red>Usage: /wp " + sub + " <1-3>")); return true; }
+                int i; try { i = Integer.parseInt(a[1]) - 1; } catch (Exception ex) { s.sendMessage(mm("<red>Usage: /wp " + sub + " <1-4>")); return true; }
                 if (sub.equals("cast")) pm.cast(p, i); else pm.select(p, i);
             }
             case "reload" -> {
                 if (!s.hasPermission("wildpowers.admin")) { s.sendMessage(mm("<red>No permission.")); return true; }
                 WildPowers.get().reloadConfig(); s.sendMessage(mm("<green>WildPowers config reloaded."));
             }
-            default -> s.sendMessage(mm("<red>Usage: /wp <list|info|cards|give|set|cast|select|reload>"));
+            default -> s.sendMessage(mm("<red>Usage: /wp <list|info|cards|give|set|level|xp|cast|reload>"));
         }
         return true;
     }
 
     @Override public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         List<String> out = new ArrayList<>();
-        if (a.length == 1) out.addAll(List.of("list", "info", "cards", "give", "set", "cast", "select", "reload"));
+        if (a.length == 1) out.addAll(List.of("list", "info", "cards", "give", "set", "level", "xp", "cast", "reload"));
         else if (a.length == 2 && a[0].equalsIgnoreCase("give")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
         else if (a.length == 3 && a[0].equalsIgnoreCase("give")) { pm.all().forEach(p -> out.add(p.id)); out.add("reset"); }
-        else if (a.length == 2 && a[0].equalsIgnoreCase("set")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
+        else if (a.length == 2 && (a[0].equalsIgnoreCase("set") || a[0].equalsIgnoreCase("level") || a[0].equalsIgnoreCase("xp"))) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
         else if (a.length == 3 && a[0].equalsIgnoreCase("set")) { pm.all().forEach(p -> out.add(p.id)); out.add("none"); }
-        else if (a.length == 2 && (a[0].equalsIgnoreCase("cast") || a[0].equalsIgnoreCase("select"))) out.addAll(List.of("1", "2", "3"));
+        else if (a.length == 2 && (a[0].equalsIgnoreCase("cast") || a[0].equalsIgnoreCase("select"))) out.addAll(List.of("1", "2", "3", "4"));
         String last = a.length == 0 ? "" : a[a.length - 1].toLowerCase(Locale.ROOT);
         out.removeIf(x -> !x.toLowerCase(Locale.ROOT).startsWith(last));
         return out;

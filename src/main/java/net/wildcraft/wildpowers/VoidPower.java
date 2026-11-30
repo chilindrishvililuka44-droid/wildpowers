@@ -1,5 +1,7 @@
 package net.wildcraft.wildpowers;
 
+import java.util.*;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.*;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -10,8 +12,10 @@ public final class VoidPower extends Power {
 
     public VoidPower() {
         super("void", "Void", "#6A1FB5");
-        abilities.add(new VoidTeleport(this)); abilities.add(new VoidOrb(this)); abilities.add(new GravityField(this));
+        abilities.add(new VoidTeleport(this)); abilities.add(new VoidOrb(this)); abilities.add(new GravityField(this)); abilities.add(new VoidBeam(this));
     }
+
+    @Override public Particle ambientParticle() { return Particle.REVERSE_PORTAL; }
 
     @Override public void activation(Player p) {
         Location c = p.getLocation().add(0, 1, 0);
@@ -82,6 +86,39 @@ public final class VoidPower extends Power {
                         Fx.ring(c.clone().add(0, Math.sin(t * 0.2) * r * 0.5, 0), r * 0.8, 20, l -> Fx.p(l, Particle.PORTAL, 1, 0, 0, 0, 0.2));
                     },
                     (c, e) -> { if (Combat.slow(e, st, sa)) { Fx.p(e.getLocation().add(0, 1, 0), Particle.ENCHANT, 15, 0.3, 0.6, 0.3, 1); Fx.sound(e.getLocation(), Sound.ENTITY_ENDERMAN_AMBIENT, 0.6f, 0.5f); } });
+            return true;
+        }
+    }
+
+    static final class VoidBeam extends Ability {
+        VoidBeam(Power p) { super(p, "void_beam", "Void Beam"); }
+        @Override public boolean cast(Player p) {
+            int dur = (int) num("duration", 20), pulse = Math.max(2, (int) num("pulse-ticks", 4));
+            double range = num("range", 20), dmg = num("damage", 2);
+            Fx.sound(p.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.5f, 1.5f);
+            Fx.task(2, dur, t -> {
+                if (!p.isOnline() || p.isDead()) return false;
+                Location eye = p.getEyeLocation(); World w = p.getWorld(); Vector dir = eye.getDirection();
+                RayTraceResult br = w.rayTraceBlocks(eye, dir, range, FluidCollisionMode.NEVER, true);
+                double len = br == null ? range : br.getHitPosition().distance(eye.toVector());
+                Location start = eye.clone().add(0, -0.3, 0).add(dir.clone().multiply(0.6));
+                for (double d = 0; d <= len; d += 0.6) {
+                    Location l = start.clone().add(dir.clone().multiply(d));
+                    energy(l);
+                    if (d % 1.2 < 0.6) Fx.p(l, Particle.ENCHANT, 1, 0.2, 0.2, 0.2, 0.4);
+                }
+                if (t % pulse == 0) {
+                    Set<LivingEntity> targets = new LinkedHashSet<>();
+                    for (double d = 0; d <= len; d += 1.0) {
+                        Location l = start.clone().add(dir.clone().multiply(d));
+                        for (LivingEntity e : w.getNearbyLivingEntities(l, 1.1)) if (Combat.targetable(p, e)) targets.add(e);
+                    }
+                    for (LivingEntity e : targets)
+                        if (Combat.hit(p, e, dmg)) Fx.p(e.getLocation().add(0, 1, 0), Particle.REVERSE_PORTAL, 8, 0.3, 0.5, 0.3, 0.2);
+                    Fx.sound(start, Sound.BLOCK_BEACON_AMBIENT, 0.6f, 1.6f);
+                }
+                return true;
+            });
             return true;
         }
     }

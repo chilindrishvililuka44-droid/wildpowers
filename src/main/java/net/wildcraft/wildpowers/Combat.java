@@ -3,6 +3,7 @@ package net.wildcraft.wildpowers;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
@@ -32,8 +33,9 @@ public final class Combat {
             if (tp.getGameMode() == GameMode.SPECTATOR || tp.getGameMode() == GameMode.CREATIVE) return false;
             if (!tp.getWorld().getPVP()) return false;
             if (!c().getBoolean("global.friendly-fire", false)) {
-                Team a = src.getScoreboard().getEntryTeam(src.getName());
-                Team b = tp.getScoreboard().getEntryTeam(tp.getName());
+                var main = Bukkit.getScoreboardManager().getMainScoreboard();
+                Team a = main.getEntryTeam(src.getName());
+                Team b = main.getEntryTeam(tp.getName());
                 if (a != null && b != null && a.getName().equals(b.getName())) return false;
             }
         } else {
@@ -48,8 +50,8 @@ public final class Combat {
     public static boolean canHarm(Player src, LivingEntity t) {
         if (!targetable(src, t)) return false;
         if (!c().getBoolean("global.respect-protection", true)) return true;
-        DamageSource ds = DamageSource.builder(DamageType.PLAYER_ATTACK).withCausingEntity(src).withDirectEntity(src).build();
-        EntityDamageByEntityEvent ev = new EntityDamageByEntityEvent(src, t, EntityDamageEvent.DamageCause.ENTITY_ATTACK, ds, 0.001);
+        DamageSource ds = DamageSource.builder(DamageType.THROWN).withCausingEntity(src).build();
+        EntityDamageByEntityEvent ev = new EntityDamageByEntityEvent(src, t, EntityDamageEvent.DamageCause.PROJECTILE, ds, 0.001);
         checking = true;
         try { Bukkit.getPluginManager().callEvent(ev); } finally { checking = false; }
         return !ev.isCancelled();
@@ -57,8 +59,21 @@ public final class Combat {
 
     public static boolean hit(Player src, LivingEntity t, double dmg) {
         if (!canHarm(src, t)) return false;
-        double d = Math.min(dmg, c().getDouble("global.max-ability-damage", 6.0));
-        if (d > 0) t.damage(d, src);
+        PowerManager pmg = WildPowers.get().powers();
+        double d = Math.min(dmg * pmg.levels().damageMultiplier(src), c().getDouble("global.max-ability-damage", 9.0));
+        if (d > 0) {
+            // Indirect damage (causing entity = caster, no direct attacker entity): kill credit is kept, but no
+            // player-vs-entity melee event is fired, so anticheats don't see a long-range "reach" hit.
+            DamageSource ds = DamageSource.builder(DamageType.THROWN).withCausingEntity(src).build();
+            t.damage(d, ds);
+            ShadowPower.breakCloak(src);
+        }
+        Power pw = pmg.getPower(src);
+        if (pw != null) {
+            Location l = t.getLocation().add(0, 1, 0);
+            Fx.dust(l, pw.color(), 1.4f, 10, 0.4); Fx.p(l, Particle.CRIT, 8, 0.3, 0.4, 0.3, 0.3);
+        }
+        pmg.levels().hitXp(src, t);
         return true;
     }
 

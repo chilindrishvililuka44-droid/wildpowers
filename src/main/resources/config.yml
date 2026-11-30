@@ -1,4 +1,20 @@
 # WildPowers configuration. Cooldowns are in seconds, durations in ticks (20 = 1s), damage in half-hearts.
+leveling:
+  enabled: true
+  sidebar: true                   # right-side scoreboard with level, XP and ability keys (replaces the player's scoreboard)
+  max-level: 30
+  base-xp: 100
+  xp-growth: 1.12                 # XP needed grows by this factor each level
+  cast-xp: 4
+  hit-xp: 3
+  player-hit-xp: 6
+  kill-mob-xp: 8
+  kill-player-xp: 40
+  damage-per-level: 0.03          # +3% ability damage per level (still capped by global.max-ability-damage)
+  cooldown-reduction-per-level: 0.01
+  max-cooldown-reduction: 0.3
+  unlock-levels: [1, 1, 5, 10]    # level needed for ability 1, 2, 3, 4
+
 global:
   card-menu-on-join: true         # players without a power get the card menu on join
   card-scale: 0.5                 # size of the floating power cards (raise if text looks small)
@@ -10,50 +26,64 @@ global:
   friendly-fire: false            # same-scoreboard-team players are never hit unless true
   respect-protection: true        # fires a cancellable damage check so region/PvP plugins can veto hits
   particle-density: 1.0           # 0.3 - 1.5; lower to reduce lag
-  max-ability-damage: 6.0         # hard cap on damage of a single ability hit (no instant kills)
-  max-knockback: 1.6              # hard cap on knockback speed
+  max-ability-damage: 9.0         # hard cap on damage of a single ability hit (no instant kills)
+  max-knockback: 2.0              # hard cap on knockback speed
   max-vertical-knockback: 0.9
-  max-cc-ticks: 60                # hard cap on slow duration
+  max-cc-ticks: 80                # hard cap on slow duration
   max-slow-amplifier: 3
   cc-immunity-ticks: 40           # after a slow ends the target is immune to slows for this long
 powers:
   thunder:
     abilities:
-      lightning_dash: {cooldown: 8, speed: 1.9, ticks: 6}
-      thunder_strike: {cooldown: 12, range: 28, delay: 10, radius: 3.5, damage: 5.0, knockback: 0.6, slow-ticks: 30, slow-amplifier: 1}
-      electric_aura: {cooldown: 25, duration: 100, radius: 4.5, pulse-ticks: 20, pulse-damage: 1.5, speed-amplifier: 0}  # speed-amplifier -1 disables bonus
+      lightning_dash: {cooldown: 7, speed: 2.1, ticks: 9}
+      thunder_strike: {cooldown: 11, range: 32, delay: 9, radius: 4.2, damage: 7.0, knockback: 0.8, slow-ticks: 45, slow-amplifier: 1}
+      electric_aura: {cooldown: 24, duration: 170, radius: 5.0, pulse-ticks: 10, pulse-damage: 2.0, speed-amplifier: 1}
+      chain_lightning: {cooldown: 13, range: 22, chain-radius: 6, max-targets: 4, damage: 5.0, falloff: 0.8}
   shadow:
     abilities:
-      shadow_step: {cooldown: 6, range: 9}
-      dark_blast: {cooldown: 7, speed: 1.3, range: 28, radius: 1.8, damage: 4.0, knockback: 1.0}
-      shadow_cloak: {cooldown: 30, duration: 80}   # ends early when you deal damage
+      shadow_step: {cooldown: 5, range: 11}
+      dark_blast: {cooldown: 6, speed: 1.5, range: 32, radius: 2.2, damage: 5.5, knockback: 1.2}
+      shadow_cloak: {cooldown: 28, duration: 140}
+      shadow_barrage: {cooldown: 16, bolts: 8, interval: 3, spread: 0.12, speed: 1.6, range: 28, radius: 1.2, damage: 3.0, knockback: 0.3}
   nature:
     abilities:
-      nature_burst: {cooldown: 12, radius: 6, damage: 3.0, knockback: 0.9}
-      root_trap: {cooldown: 16, range: 14, radius: 2.5, duration: 100, slow-ticks: 40, slow-amplifier: 2}
-      nature_regeneration: {cooldown: 30, heal: 6.0, pulses: 4, interval: 10}
+      nature_burst: {cooldown: 11, radius: 7, damage: 4.5, knockback: 1.0}
+      root_trap: {cooldown: 15, range: 16, radius: 3, duration: 160, slow-ticks: 60, slow-amplifier: 2}
+      nature_regeneration: {cooldown: 26, heal: 10.0, pulses: 6, interval: 10}
+      vine_whip: {cooldown: 9, range: 12, damage: 5.0, pull: 1.1, slow-ticks: 30, slow-amplifier: 1}
   fire:
     abilities:
-      fireball: {cooldown: 7, speed: 1.1, range: 40, radius: 3, damage: 5.0, fire-ticks: 60, knockback: 0.8}
-      flame_dash: {cooldown: 9, speed: 1.8, ticks: 6, contact-damage: 2.0, fire-ticks: 40, fire-resist-ticks: 60}
-      inferno_ring: {cooldown: 15, radius: 6.5, damage: 3.0, fire-ticks: 40, knockback: 0.9}
+      fireball: {cooldown: 6, speed: 1.3, range: 45, radius: 3.5, damage: 6.5, fire-ticks: 100, knockback: 1.0}
+      flame_dash: {cooldown: 8, speed: 2.0, ticks: 9, contact-damage: 3.0, fire-ticks: 80, fire-resist-ticks: 100}
+      inferno_ring: {cooldown: 14, radius: 7.5, damage: 4.5, fire-ticks: 80, knockback: 1.1}
+      meteor_strike: {cooldown: 22, range: 28, delay: 24, radius: 4.5, damage: 8.0, fire-ticks: 100, knockback: 1.3}
   earth:
     abilities:
-      earthquake: {cooldown: 14, radius: 7, damage: 3.0, knockback: 1.1}
-      stone_shield: {cooldown: 30, duration: 140, absorb: 8.0, reduction: 0.6}
-      earth_punch: {cooldown: 8, range: 11, damage: 4.0, knockback: 0.9}
+      earthquake: {cooldown: 13, radius: 8, damage: 4.5, knockback: 1.3}
+      stone_shield: {cooldown: 28, duration: 220, absorb: 10.0, reduction: 0.65}
+      earth_punch: {cooldown: 7, range: 13, damage: 5.5, knockback: 1.1}
+      boulder_throw: {cooldown: 11, speed: 1.0, range: 30, radius: 2.8, damage: 7.0, knockback: 1.3}
   wind:
     abilities:
-      wind_burst: {cooldown: 7, speed: 1.7, ticks: 6}
-      tornado: {cooldown: 22, duration: 80, radius: 4.5, pulse-ticks: 10, knockback: 0.9, lift: 0.35, damage: 0.0}
-      air_jump: {cooldown: 5, power: 0.95, forward: 0.3, require-airborne: true}
+      wind_burst: {cooldown: 6, speed: 1.9, ticks: 9}
+      tornado: {cooldown: 20, duration: 140, radius: 5.0, pulse-ticks: 8, knockback: 1.0, lift: 0.4, damage: 1.0}
+      air_jump: {cooldown: 4, power: 1.1, forward: 0.4, require-airborne: true}
+      cyclone_slash: {cooldown: 10, range: 7.5, angle: 110, damage: 5.0, knockback: 1.4}
   ocean:
     abilities:
-      water_blast: {cooldown: 7, speed: 1.3, range: 28, radius: 2.2, damage: 3.0, knockback: 1.3}
-      tidal_wave: {cooldown: 14, range: 13, width: 2.8, speed: 0.9, damage: 2.0, knockback: 1.2}
-      aqua_escape: {cooldown: 9, speed: 1.6, ticks: 6}
+      water_blast: {cooldown: 6, speed: 1.5, range: 32, radius: 2.6, damage: 4.5, knockback: 1.5}
+      tidal_wave: {cooldown: 13, range: 15, width: 3.2, speed: 1.0, damage: 3.5, knockback: 1.4}
+      aqua_escape: {cooldown: 8, speed: 1.8, ticks: 9}
+      maelstrom: {cooldown: 20, range: 14, radius: 4.5, duration: 120, pulse-ticks: 10, damage: 1.5, pull: 0.5}
   void:
     abilities:
-      void_teleport: {cooldown: 10, range: 14}
-      void_orb: {cooldown: 12, speed: 0.9, range: 30, radius: 5, damage: 2.0, pull: 0.6, duration: 20}
-      gravity_field: {cooldown: 24, range: 10, radius: 4, duration: 100, slow-ticks: 30, slow-amplifier: 1}
+      void_teleport: {cooldown: 9, range: 16}
+      void_orb: {cooldown: 11, speed: 1.0, range: 34, radius: 6, damage: 3.5, pull: 0.7, duration: 34}
+      gravity_field: {cooldown: 22, range: 12, radius: 4.5, duration: 170, slow-ticks: 45, slow-amplifier: 2}
+      void_beam: {cooldown: 18, range: 20, duration: 30, pulse-ticks: 4, damage: 2.0}
+  admin:   # special card, only players with wildpowers.admin can pick/use it
+    abilities:
+      thunder_strike: {cooldown: 6, range: 40, delay: 6, radius: 5.0, damage: 9.0, knockback: 1.0, slow-ticks: 40, slow-amplifier: 1}
+      meteor_strike: {cooldown: 10, range: 40, delay: 16, radius: 6.0, damage: 9.0, fire-ticks: 100, knockback: 1.5}
+      void_beam: {cooldown: 8, range: 30, duration: 40, pulse-ticks: 4, damage: 3.0}
+      void_teleport: {cooldown: 3, range: 28}

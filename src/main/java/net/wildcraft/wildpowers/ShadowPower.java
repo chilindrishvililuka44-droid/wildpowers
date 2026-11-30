@@ -1,5 +1,6 @@
 package net.wildcraft.wildpowers;
 
+import org.bukkit.util.Vector;
 import org.bukkit.*;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -15,8 +16,10 @@ public final class ShadowPower extends Power {
 
     public ShadowPower() {
         super("shadow", "Shadow", "#8A2BE2");
-        abilities.add(new ShadowStep(this)); abilities.add(new DarkBlast(this)); abilities.add(new ShadowCloak(this));
+        abilities.add(new ShadowStep(this)); abilities.add(new DarkBlast(this)); abilities.add(new ShadowCloak(this)); abilities.add(new ShadowBarrage(this));
     }
+
+    @Override public Particle ambientParticle() { return Particle.LARGE_SMOKE; }
 
     @Override public void activation(Player p) {
         Location c = p.getLocation().add(0, 1, 0);
@@ -92,6 +95,26 @@ public final class ShadowPower extends Power {
                 Long cur = CLOAKED.get(p.getUniqueId());
                 if (cur != null && cur == until) breakCloak(p);
             }, dur + 2L);
+            return true;
+        }
+    }
+
+    static final class ShadowBarrage extends Ability {
+        ShadowBarrage(Power p) { super(p, "shadow_barrage", "Shadow Barrage"); }
+        @Override public boolean cast(Player p) {
+            int bolts = (int) num("bolts", 6), iv = Math.max(1, (int) num("interval", 3));
+            double spread = num("spread", 0.12), dmg = num("damage", 3), kb = num("knockback", 0.3), radius = num("radius", 1.2), speed = num("speed", 1.6), range = num("range", 28);
+            Fx.task(iv, bolts * iv, t -> {
+                if (!p.isOnline() || p.isDead()) return false;
+                Vector dir = p.getEyeLocation().getDirection().add(new Vector(Fx.rnd() * 2 * spread, Fx.rnd() * 2 * spread, Fx.rnd() * 2 * spread));
+                Fx.sound(p.getLocation(), Sound.ENTITY_ENDERMAN_STARE, 0.3f, 1.8f);
+                Bolt.launch(p, dir, speed, range, 0.8, ShadowPower::smoke, (loc, hit) -> {
+                    Fx.p(loc, Particle.LARGE_SMOKE, 10, 0.3, 0.3, 0.3, 0.03); Fx.dust(loc, PURPLE, 1.4f, 8, 0.4);
+                    for (LivingEntity e : loc.getWorld().getNearbyLivingEntities(loc, radius))
+                        if (Combat.hit(p, e, dmg)) Combat.push(e, Combat.away(loc, e.getLocation(), kb, 0.15));
+                });
+                return true;
+            });
             return true;
         }
     }

@@ -10,8 +10,10 @@ public final class OceanPower extends Power {
 
     public OceanPower() {
         super("ocean", "Ocean", "#00BFFF");
-        abilities.add(new WaterBlast(this)); abilities.add(new TidalWave(this)); abilities.add(new AquaEscape(this));
+        abilities.add(new WaterBlast(this)); abilities.add(new TidalWave(this)); abilities.add(new AquaEscape(this)); abilities.add(new Maelstrom(this));
     }
+
+    @Override public Particle ambientParticle() { return Particle.BUBBLE_POP; }
 
     @Override public void activation(Player p) {
         Location c = p.getLocation().add(0, 1, 0);
@@ -68,6 +70,29 @@ public final class OceanPower extends Power {
             p.setFireTicks(0); // secondary: douses you
             Fx.p(p.getLocation().add(0, 1, 0), Particle.SPLASH, 40, 0.5, 0.8, 0.5, 0.2);
             Movement.dash(p, num("speed", 1.6), (int) num("ticks", 6), l -> { water(l); Fx.p(l, Particle.FALLING_WATER, 2, 0.3, 0.3, 0.3, 0); });
+            return true;
+        }
+    }
+
+    static final class Maelstrom extends Ability {
+        Maelstrom(Power p) { super(p, "maelstrom", "Maelstrom"); }
+        @Override public boolean cast(Player p) {
+            final Location c0 = Movement.targetPoint(p, num("range", 14)).add(0, 0.3, 0);
+            double r = num("radius", 4.5), dmg = num("damage", 1.5), pull = num("pull", 0.5);
+            int dur = (int) num("duration", 80), pulse = Math.max(2, (int) num("pulse-ticks", 10));
+            Fx.sound(c0, Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1.2f, 0.5f);
+            Fx.zone(p, () -> c0.clone(), r, dur, pulse, 0,
+                    (c, t) -> {
+                        for (int arm = 0; arm < 3; arm++) for (int k = 0; k < 6; k++) {
+                            double rad = r * (1 - k / 7.0), a = t * 0.5 + arm * 2.094 + k * 0.6;
+                            water(c.clone().add(Math.cos(a) * rad, 0.2 + k * 0.15, Math.sin(a) * rad));
+                        }
+                    },
+                    (c, e) -> {
+                        Combat.hit(p, e, dmg);
+                        Vector v = c.toVector().subtract(e.getLocation().toVector()).setY(0);
+                        if (v.lengthSquared() > 0.5) Combat.push(e, v.normalize().multiply(pull).setY(0.1));
+                    });
             return true;
         }
     }

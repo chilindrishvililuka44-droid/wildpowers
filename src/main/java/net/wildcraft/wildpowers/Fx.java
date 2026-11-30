@@ -83,4 +83,50 @@ public final class Fx {
             return true;
         });
     }
+
+    /** Rotating rune circle (double ring + pentagram) on the ground. */
+    public static void sigil(Location c0, Color a, Color b, int ticks) {
+        final Location c = c0.clone();
+        task(2, ticks, t -> {
+            double rot = t * 0.18;
+            ring(c, 1.7, 22, l -> dust(l, a, 1.1f, 1, 0));
+            ring(c, 1.1, 14, l -> dust(l, b, 0.9f, 1, 0));
+            Location[] pts = new Location[5];
+            for (int i = 0; i < 5; i++) {
+                double ang = rot + i * 2 * Math.PI / 5;
+                pts[i] = c.clone().add(Math.cos(ang) * 1.5, 0.05, Math.sin(ang) * 1.5);
+            }
+            for (int i = 0; i < 5; i++) line(pts[i], pts[(i + 2) % 5], 0.4, l -> dust(l, b, 1.0f, 1, 0));
+            return true;
+        });
+    }
+
+    /** Two strands spiralling up around the player. */
+    public static void helix(Player p, Color a, Color b, int ticks) {
+        task(1, ticks, t -> {
+            if (!p.isOnline()) return false;
+            double y = t * 2.2 / ticks, ang = t * 0.7;
+            Location base = p.getLocation();
+            for (int s = 0; s < 2; s++) {
+                double an = ang + s * Math.PI;
+                Location l = base.clone().add(Math.cos(an) * 0.9, 0.1 + y, Math.sin(an) * 0.9);
+                dust(l, s == 0 ? a : b, 1.2f, 2, 0.03); p(l, Particle.END_ROD, 1, 0, 0, 0, 0.01);
+            }
+            return true;
+        });
+    }
+
+    public static void levelUp(Player p) {
+        Location c = p.getLocation();
+        sound(c, Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f); sound(c, Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.2f);
+        helix(p, Color.fromRGB(255, 215, 0), Color.WHITE, 24);
+        p(c.clone().add(0, 1, 0), Particle.FIREWORK, 40, 0.6, 0.9, 0.6, 0.15);
+        task(1, 8, t -> { ring(p.getLocation().add(0, 0.1, 0), 0.5 + t * 0.4, 20, l -> dust(l, Color.fromRGB(255, 215, 0), 1.3f, 1, 0)); return true; });
+    }
+
+    public static void modeEnter(Player p, Color col) {
+        sound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.8f, 1.4f);
+        helix(p, col, Color.WHITE, 14);
+        sigil(p.getLocation().add(0, 0.1, 0), col, Color.WHITE, 12);
+    }
 }

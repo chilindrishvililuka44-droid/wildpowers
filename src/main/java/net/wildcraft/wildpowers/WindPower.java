@@ -1,5 +1,6 @@
 package net.wildcraft.wildpowers;
 
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -9,8 +10,10 @@ public final class WindPower extends Power {
 
     public WindPower() {
         super("wind", "Wind", "#BFEFFF");
-        abilities.add(new WindBurst(this)); abilities.add(new Tornado(this)); abilities.add(new AirJump(this));
+        abilities.add(new WindBurst(this)); abilities.add(new Tornado(this)); abilities.add(new AirJump(this)); abilities.add(new CycloneSlash(this));
     }
+
+    @Override public Particle ambientParticle() { return Particle.CLOUD; }
 
     @Override public void activation(Player p) {
         Location c = p.getLocation().add(0, 1, 0);
@@ -65,6 +68,36 @@ public final class WindPower extends Power {
             Fx.sound(f, Sound.ENTITY_WIND_CHARGE_WIND_BURST, 0.8f, 1.5f);
             Fx.p(f, Particle.CLOUD, 25, 0.4, 0.1, 0.4, 0.06);
             Fx.task(1, 6, t -> { Fx.ring(f, 0.4 + t * 0.35, 16, l -> Fx.p(l, Particle.CLOUD, 1, 0, 0, 0, 0.02)); return true; });
+            return true;
+        }
+    }
+
+    static final class CycloneSlash extends Ability {
+        CycloneSlash(Power p) { super(p, "cyclone_slash", "Cyclone Slash"); }
+        @Override public boolean cast(Player p) {
+            double range = num("range", 7.5), half = Math.toRadians(num("angle", 110) / 2), dmg = num("damage", 5), kb = num("knockback", 1.4);
+            Vector fw = p.getEyeLocation().getDirection().setY(0);
+            if (fw.lengthSquared() < 1e-4) fw = new Vector(0, 0, 1);
+            final Vector f = fw.normalize();
+            Location base = p.getLocation();
+            Fx.sound(base, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.2f, 0.6f); Fx.sound(base, Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1f, 1.1f);
+            for (LivingEntity e : p.getWorld().getNearbyLivingEntities(base, range, 2.5, range)) {
+                if (!Combat.targetable(p, e)) continue;
+                Vector to = e.getLocation().toVector().subtract(base.toVector()).setY(0);
+                double dist = to.length();
+                if (dist > range) continue;
+                if (dist > 0.5 && f.dot(to.clone().normalize()) < Math.cos(half)) continue;
+                if (Combat.hit(p, e, dmg)) Combat.push(e, Combat.away(base, e.getLocation(), kb, 0.4));
+            }
+            Fx.task(1, 5, t -> {
+                double a = -half + 2 * half * (t + 1) / 5.0;
+                for (double rr : new double[]{1.5, range * 0.6, range}) {
+                    Location l = p.getLocation().add(0, 1.1, 0).add(f.clone().rotateAroundY(a).multiply(rr));
+                    gust(l);
+                    if (rr == range) Fx.p(l, Particle.SWEEP_ATTACK, 1, 0, 0, 0, 0);
+                }
+                return true;
+            });
             return true;
         }
     }

@@ -12,6 +12,10 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.Sound;
@@ -32,7 +36,7 @@ public final class PowerListener implements Listener {
         if (!WildPowers.get().getConfig().getBoolean("global.hotkey-enabled", true)) return;
         if (pm.getPower(p) == null) return;
         e.setCancelled(true);
-        if (p.isSneaking()) pm.cycle(p); else pm.cast(p, pm.selected(p));
+        pm.toggleMode(p);
     }
 
     @EventHandler
@@ -57,6 +61,7 @@ public final class PowerListener implements Listener {
         if (pw == null) return;
         e.setCancelled(true);
         Player p = e.getPlayer();
+        if (pw.id.equals("admin") && !p.hasPermission("wildpowers.admin")) { p.sendActionBar(PowerManager.mm("<red>Only admins can bind this power.")); return; }
         if (pm.getPower(p) == pw) { p.sendActionBar(PowerManager.mm("<gray>You already wield " + pw.name + ".")); return; }
         it.setAmount(it.getAmount() - 1);
         ShadowPower.breakCloak(p); EarthPower.clearShield(p);
@@ -118,6 +123,25 @@ public final class PowerListener implements Listener {
         if (p != null) ShadowPower.breakCloak(p);
     }
 
-    @EventHandler public void onQuit(PlayerQuitEvent e) { ShadowPower.breakCloak(e.getPlayer()); EarthPower.clearShield(e.getPlayer()); CardStage.close(e.getPlayer()); pm.forget(e.getPlayer()); }
-    @EventHandler public void onDeath(PlayerDeathEvent e) { ShadowPower.breakCloak(e.getPlayer()); EarthPower.clearShield(e.getPlayer()); }
+    /** Power mode: hotbar keys 1-4 cast abilities 1-4; the held slot never changes. */
+    @EventHandler
+    public void onHeld(PlayerItemHeldEvent e) {
+        Player p = e.getPlayer();
+        if (!pm.inMode(p)) return;
+        int ns = e.getNewSlot();
+        e.setCancelled(true);
+        if (ns < 4) pm.cast(p, ns);
+    }
+
+    @EventHandler
+    public void onKill(EntityDeathEvent e) {
+        LivingEntity v = e.getEntity();
+        Player k = v.getKiller();
+        if (k == null || v instanceof ArmorStand || pm.getPower(k) == null) return;
+        var cfg = WildPowers.get().getConfig();
+        pm.levels().addXp(k, v instanceof Player ? cfg.getInt("leveling.kill-player-xp", 40) : cfg.getInt("leveling.kill-mob-xp", 8));
+    }
+
+    @EventHandler public void onQuit(PlayerQuitEvent e) { Player p = e.getPlayer(); pm.exitMode(p); ShadowPower.breakCloak(p); EarthPower.clearShield(p); CardStage.close(p); pm.sidebar().remove(p); pm.forget(p); }
+    @EventHandler public void onDeath(PlayerDeathEvent e) { Player p = e.getPlayer(); pm.exitMode(p); ShadowPower.breakCloak(p); EarthPower.clearShield(p); }
 }
