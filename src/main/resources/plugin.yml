@@ -1,0 +1,16 @@
+name: WildPowers
+version: '1.0.0'
+main: net.wildcraft.wildpowers.WildPowers
+api-version: '1.21'
+author: WildCraftSMP
+description: Custom superpower RPG system for WildCraftSMP
+commands:
+  wildpowers:
+    aliases: [power, powers, wp]
+    description: WildPowers main command
+    usage: /<command> <list|info|cards|give|set|cast|select|reload>
+permissions:
+  wildpowers.use:
+    default: true
+  wildpowers.admin:
+    default: op

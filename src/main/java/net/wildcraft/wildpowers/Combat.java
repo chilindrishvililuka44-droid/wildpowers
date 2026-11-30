@@ -1,0 +1,93 @@
+package net.wildcraft.wildpowers;
+
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
+import org.bukkit.entity.*;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scoreboard.Team;
+import org.bukkit.util.Vector;
+import java.util.*;
+
+/** Central rules for who can be hit and how hard. All balance caps live here. */
+public final class Combat {
+    private Combat() {}
+    private static boolean checking;
+    private static final Map<UUID, Long> immune = new HashMap<>();
+
+    /** True while we fire our synthetic protection-check event (our own listeners ignore it). */
+    public static boolean checking() { return checking; }
+    private static FileConfiguration c() { return WildPowers.get().getConfig(); }
+
+    /** Cheap filter: no friendly fire, no spectators/creative, no pets, no PvP-off worlds. */
+    public static boolean targetable(Player src, LivingEntity t) {
+        if (t.equals(src) || t.isDead() || !t.isValid() || t instanceof ArmorStand) return false;
+        if (t instanceof Player tp) {
+            if (tp.getGameMode() == GameMode.SPECTATOR || tp.getGameMode() == GameMode.CREATIVE) return false;
+            if (!tp.getWorld().getPVP()) return false;
+            if (!c().getBoolean("global.friendly-fire", false)) {
+                Team a = src.getScoreboard().getEntryTeam(src.getName());
+                Team b = tp.getScoreboard().getEntryTeam(tp.getName());
+                if (a != null && b != null && a.getName().equals(b.getName())) return false;
+            }
+        } else {
+            if (!c().getBoolean("global.affect-mobs", true)) return false;
+            if (t instanceof Tameable tm && tm.isTamed()) return false;
+            if (t instanceof Villager || t instanceof WanderingTrader) return false;
+        }
+        return true;
+    }
+
+    /** targetable + region/PvP-plugin veto via a cancellable zero-ish damage event. */
+    public static boolean canHarm(Player src, LivingEntity t) {
+        if (!targetable(src, t)) return false;
+        if (!c().getBoolean("global.respect-protection", true)) return true;
+        DamageSource ds = DamageSource.builder(DamageType.PLAYER_ATTACK).withCausingEntity(src).withDirectEntity(src).build();
+        EntityDamageByEntityEvent ev = new EntityDamageByEntityEvent(src, t, EntityDamageEvent.DamageCause.ENTITY_ATTACK, ds, 0.001);
+        checking = true;
+        try { Bukkit.getPluginManager().callEvent(ev); } finally { checking = false; }
+        return !ev.isCancelled();
+    }
+
+    public static boolean hit(Player src, LivingEntity t, double dmg) {
+        if (!canHarm(src, t)) return false;
+        double d = Math.min(dmg, c().getDouble("global.max-ability-damage", 6.0));
+        if (d > 0) t.damage(d, src);
+        return true;
+    }
+
+    /** Sets (never adds) velocity, clamped so knockback can't stack or become extreme. */
+    public static void push(LivingEntity t, Vector v) {
+        Vector r = v.clone();
+        double maxY = c().getDouble("global.max-vertical-knockback", 0.9), max = c().getDouble("global.max-knockback", 1.6);
+        if (r.getY() > maxY) r.setY(maxY);
+        if (r.length() > max) r.normalize().multiply(max);
+        t.setVelocity(r);
+    }
+
+    public static Vector away(Location from, Location to, double horizontal, double lift) {
+        Vector d = to.toVector().subtract(from.toVector()).setY(0);
+        if (d.lengthSquared() < 1e-4) d = new Vector(Math.random() - 0.5, 0, Math.random() - 0.5);
+        if (d.lengthSquared() < 1e-6) d = new Vector(1, 0, 0);
+        return d.normalize().multiply(horizontal).setY(lift);
+    }
+
+    /** Capped slow with immunity afterwards, so nothing can be chain-slowed forever. */
+    public static boolean slow(LivingEntity t, int ticks, int amp) {
+        long now = System.currentTimeMillis();
+        Long u = immune.get(t.getUniqueId());
+        if (u != null && u > now) return false;
+        if (immune.size() > 500) immune.values().removeIf(v -> v < now);
+        int d = Math.min(ticks, c().getInt("global.max-cc-ticks", 60));
+        int a = Math.min(amp, c().getInt("global.max-slow-amplifier", 3));
+        t.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, d, a, false, true, true));
+        immune.put(t.getUniqueId(), now + d * 50L + c().getInt("global.cc-immunity-ticks", 40) * 50L);
+        return true;
+    }
+}
