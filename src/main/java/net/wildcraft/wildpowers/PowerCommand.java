@@ -26,7 +26,7 @@ public final class PowerCommand implements CommandExecutor, TabCompleter {
             case "cards" -> {
                 if (!(s instanceof Player p)) return true;
                 if (pm.getPower(p) != null) { p.sendMessage(mm("<red>You already have a power. Use a Power Eraser to reset it.")); return true; }
-                CardMenu.open(pm, p);
+                CardStage.open(pm, p);
             }
             case "give" -> {
                 if (!s.hasPermission("wildpowers.admin")) { s.sendMessage(mm("<red>No permission.")); return true; }

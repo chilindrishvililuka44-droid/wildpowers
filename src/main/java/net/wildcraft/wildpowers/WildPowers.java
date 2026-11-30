@@ -22,6 +22,6 @@ public final class WildPowers extends JavaPlugin {
     }
 
     @Override public void onDisable() {
-        for (Player p : Bukkit.getOnlinePlayers()) { ShadowPower.breakCloak(p); EarthPower.clearShield(p); }
+        for (Player p : Bukkit.getOnlinePlayers()) { ShadowPower.breakCloak(p); EarthPower.clearShield(p); CardStage.close(p); }
     }
 }

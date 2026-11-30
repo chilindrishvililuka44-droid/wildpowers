@@ -1,6 +1,8 @@
 # WildPowers configuration. Cooldowns are in seconds, durations in ticks (20 = 1s), damage in half-hearts.
 global:
   card-menu-on-join: true         # players without a power get the card menu on join
+  card-scale: 0.5                 # size of the floating power cards (raise if text looks small)
+  card-spacing: 1.35              # gap between cards
   hotkey-enabled: true            # F (swap hands) casts selected ability, Shift+F cycles
   require-pvp-enabled: true       # abilities are disabled in worlds where PvP is off
   blocked-worlds: []

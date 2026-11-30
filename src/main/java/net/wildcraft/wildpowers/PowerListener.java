@@ -16,8 +16,9 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.Sound;
 import org.bukkit.Bukkit;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.Location;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 
@@ -36,6 +37,7 @@ public final class PowerListener implements Listener {
 
     @EventHandler
     public void onUseCrystal(PlayerInteractEvent e) {
+        if (CardStage.active(e.getPlayer())) return;
         if (e.getHand() != EquipmentSlot.HAND) return;
         if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         ItemStack it = e.getItem();
@@ -48,7 +50,7 @@ public final class PowerListener implements Listener {
             pm.setPower(rp, null);
             rp.sendMessage(PowerManager.mm("<red>Your power was erased. Choose a new card!"));
             rp.playSound(rp.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.2f);
-            CardMenu.open(pm, rp);
+            CardStage.open(pm, rp);
             return;
         }
         Power pw = pm.readItem(it);
@@ -68,27 +70,38 @@ public final class PowerListener implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         if (!WildPowers.get().getConfig().getBoolean("global.card-menu-on-join", true)) return;
         Player p = e.getPlayer();
-        Bukkit.getScheduler().runTaskLater(WildPowers.get(), () -> { if (p.isOnline() && pm.getPower(p) == null) CardMenu.open(pm, p); }, 30L);
+        Bukkit.getScheduler().runTaskLater(WildPowers.get(), () -> { if (p.isOnline() && pm.getPower(p) == null) CardStage.open(pm, p); }, 30L);
     }
 
-    @EventHandler
-    public void onCardClick(InventoryClickEvent e) {
-        if (!(e.getInventory().getHolder() instanceof CardMenu menu)) return;
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onCardPick(PlayerInteractEvent e) {
+        if (e.getAction() == Action.PHYSICAL || e.getHand() != EquipmentSlot.HAND) return;
+        CardStage st = CardStage.get(e.getPlayer());
+        if (st == null) return;
         e.setCancelled(true);
-        if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() != e.getInventory()) return;
-        Power pw = menu.at(e.getSlot());
-        if (pw == null) return;
-        if (pm.getPower(p) != null) { p.closeInventory(); return; }
-        pm.setPower(p, pw);
-        p.closeInventory();
-        p.sendMessage(PowerManager.mm("<" + pw.tag + ">You chose <bold>" + pw.name + "</bold>! F = cast, Shift+F = switch ability."));
-        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
-        pw.activation(p);
+        st.click();
     }
 
     @EventHandler
-    public void onCardDrag(InventoryDragEvent e) {
-        if (e.getInventory().getHolder() instanceof CardMenu) e.setCancelled(true);
+    public void onCardSneak(PlayerToggleSneakEvent e) {
+        if (e.isSneaking() && CardStage.active(e.getPlayer())) {
+            CardStage.close(e.getPlayer());
+            e.getPlayer().sendMessage(PowerManager.mm("<gray>Card screen closed. Use /wp cards to reopen."));
+        }
+    }
+
+    @EventHandler
+    public void onCardMove(PlayerMoveEvent e) {
+        if (!CardStage.active(e.getPlayer()) || e.getTo() == null) return;
+        Location f = e.getFrom(), t = e.getTo();
+        if (f.getX() == t.getX() && f.getZ() == t.getZ()) return;
+        Location n = f.clone(); n.setYaw(t.getYaw()); n.setPitch(t.getPitch()); n.setY(t.getY());
+        e.setTo(n);
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onCardDamage(EntityDamageEvent e) {
+        if (e.getEntity() instanceof Player p && CardStage.active(p)) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -105,6 +118,6 @@ public final class PowerListener implements Listener {
         if (p != null) ShadowPower.breakCloak(p);
     }
 
-    @EventHandler public void onQuit(PlayerQuitEvent e) { ShadowPower.breakCloak(e.getPlayer()); EarthPower.clearShield(e.getPlayer()); pm.forget(e.getPlayer()); }
+    @EventHandler public void onQuit(PlayerQuitEvent e) { ShadowPower.breakCloak(e.getPlayer()); EarthPower.clearShield(e.getPlayer()); CardStage.close(e.getPlayer()); pm.forget(e.getPlayer()); }
     @EventHandler public void onDeath(PlayerDeathEvent e) { ShadowPower.breakCloak(e.getPlayer()); EarthPower.clearShield(e.getPlayer()); }
 }
