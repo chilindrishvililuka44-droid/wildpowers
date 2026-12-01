@@ -50,12 +50,24 @@ public final class Combat {
     public static boolean canHarm(Player src, LivingEntity t) {
         if (!targetable(src, t)) { debug(src, "not targetable: " + t.getType()); return false; }
         if (!c().getBoolean("global.respect-protection", true)) return true;
-        DamageSource ds = DamageSource.builder(DamageType.THROWN).withCausingEntity(src).build();
-        EntityDamageByEntityEvent ev = new EntityDamageByEntityEvent(src, t, EntityDamageEvent.DamageCause.PROJECTILE, ds, 0.001);
-        checking = true;
-        try { Bukkit.getPluginManager().callEvent(ev); } finally { checking = false; }
+        EntityDamageByEntityEvent ev;
+        try {
+            DamageSource ds = magic(src);
+            ev = new EntityDamageByEntityEvent(src, t, EntityDamageEvent.DamageCause.MAGIC, ds, 0.001);
+            checking = true;
+            try { Bukkit.getPluginManager().callEvent(ev); } finally { checking = false; }
+        } catch (Throwable ex) {
+            WildPowers.get().getLogger().warning("Protection check failed, allowing the hit: " + ex);
+            debug(src, "protection check error: " + ex);
+            return true;
+        }
         if (ev.isCancelled()) debug(src, "vetoed by a protection/PvP plugin (region?) on " + t.getType());
         return !ev.isCancelled();
+    }
+
+    /** Magic damage caused by the player. Paper requires a direct entity whenever a causing entity is set. */
+    private static DamageSource magic(Player src) {
+        return DamageSource.builder(DamageType.INDIRECT_MAGIC).withCausingEntity(src).withDirectEntity(src).build();
     }
 
     public static void debug(Player p, String msg) {
@@ -69,12 +81,17 @@ public final class Combat {
         if (d > 0) {
             // Indirect damage (causing entity = caster, no direct attacker entity): kill credit is kept, but no
             // player-vs-entity melee event is fired, so anticheats don't see a long-range "reach" hit.
-            DamageSource ds = DamageSource.builder(DamageType.INDIRECT_MAGIC).withCausingEntity(src).build();
             boolean mob = !(t instanceof Player);
-            if (mob) { t.setNoDamageTicks(0); t.setKiller(src); }
             double before = t.getHealth();
-            t.damage(d, ds);
-            if (mob && !t.isDead() && t.getHealth() >= before - 0.0001) { t.damage(d); debug(src, "damage source ignored, used plain damage on " + t.getType()); }
+            try {
+                if (mob) { t.setNoDamageTicks(0); t.setKiller(src); }
+                t.damage(d, magic(src));
+            } catch (Throwable ex) {
+                WildPowers.get().getLogger().warning("Damage with source failed (" + ex + "), using plain damage.");
+                debug(src, "damage source error: " + ex);
+                t.damage(d);
+            }
+            if (mob && !t.isDead() && t.getHealth() >= before - 0.0001) { t.damage(d); debug(src, "damage ignored, used plain damage on " + t.getType()); }
             ShadowPower.breakCloak(src);
         }
         Power pw = pmg.getPower(src);

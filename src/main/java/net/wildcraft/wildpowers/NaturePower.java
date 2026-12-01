@@ -37,7 +37,7 @@ public final class NaturePower extends Power {
         @Override public boolean cast(Player p) {
             Location c = p.getLocation().add(0, 0.2, 0);
             double dmg = num("damage", 3), kb = num("knockback", 0.9);
-            Fx.sound(c, Sound.BLOCK_GRASS_BREAK, 1.2f, 0.7f);
+            Fx.sound(c, Sound.BLOCK_GRASS_BREAK, 1.2f, 0.7f); Blasts.nature(p, c, 5);
             Waves.ring(p, c, num("radius", 6), 8, l -> { leafy(l); Fx.block(l, Material.OAK_LEAVES, 1, 0.1); if (BlockFx.chance(3)) BlockFx.plant(p, l, BlockFx.flower()); },
                     (e, center) -> { if (Combat.hit(p, e, dmg)) Combat.push(e, Combat.away(center, e.getLocation(), kb, 0.3)); });
             return true;

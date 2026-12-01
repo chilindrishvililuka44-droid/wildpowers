@@ -142,6 +142,16 @@ public final class BlockFx {
         }
     }
 
+    /** Real (temporary) fire block on bare natural ground; skipped if anything flammable is nearby so it can't spread. */
+    public static void fireAt(Player p, Location l) {
+        Block t = top(l); if (t == null || !NATURAL.contains(t.getType())) return;
+        Block above = t.getRelative(BlockFace.UP);
+        if (!above.getType().isAir()) return;
+        for (int dx = -3; dx <= 3; dx++) for (int dy = -1; dy <= 5; dy++) for (int dz = -3; dz <= 3; dz++)
+            if (t.getRelative(dx, dy, dz).getType().isBurnable()) return;
+        change(p, above, Material.FIRE, false);
+    }
+
     public static void scorchAt(Player p, Location l, Material mat) { Block t = top(l); if (t != null) change(p, t, mat, true); }
 
     public static void sphere(Player p, Location c, double r) {

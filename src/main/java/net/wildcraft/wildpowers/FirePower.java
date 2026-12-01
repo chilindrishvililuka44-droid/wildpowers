@@ -41,11 +41,11 @@ public final class FirePower extends Power {
             Fx.sound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1f, 0.8f);
             double radius = num("radius", 3), dmg = num("damage", 5), kb = num("knockback", 0.8); int ft = (int) num("fire-ticks", 60);
             Bolt.launch(p, p.getEyeLocation().getDirection(), num("speed", 1.1), num("range", 40), 0.9,
-                    FirePower::flame,
+                    l -> { flame(l); Fx.p(l, Particle.LARGE_SMOKE, 1, .15, .15, .15, .01); Fx.p(l, Particle.LAVA, 1, .2, .2, .2, 0); Blasts.pillar(l, 0, Particle.SMALL_FLAME); },
                     (loc, hit) -> {
                         Fx.p(loc, Particle.EXPLOSION, 2, 0.5, 0.5, 0.5, 0); Fx.p(loc, Particle.FLAME, 50, 1, 1, 1, 0.15);
                         Fx.p(loc, Particle.LAVA, 15, 1, 0.5, 1, 0);
-                        Fx.sound(loc, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.3f); BlockFx.scorch(p, loc, 2.6, Material.BLACKSTONE);
+                        Fx.sound(loc, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.3f); BlockFx.scorch(p, loc, 2.6, Material.BLACKSTONE); Blasts.fire(p, loc, radius);
                         Fx.task(1, 5, k -> { Fx.ring(loc, radius * (k + 1) / 5.0, 20, FirePower::flame); return true; });
                         for (LivingEntity e : loc.getWorld().getNearbyLivingEntities(loc, radius)) {
                             if (e.getLocation().distanceSquared(loc) > radius * radius) continue;
@@ -80,7 +80,7 @@ public final class FirePower extends Power {
             Location c = p.getLocation().add(0, 0.2, 0);
             double dmg = num("damage", 3), kb = num("knockback", 0.9); int ft = (int) num("fire-ticks", 40);
             Fx.sound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.5f); Fx.sound(c, Sound.ITEM_FIRECHARGE_USE, 1f, 0.6f);
-            Waves.ring(p, c, num("radius", 6.5), 9, l -> { FirePower.flame(l); Fx.p(l.clone().add(0, 0.4, 0), Particle.FLAME, 1, 0.1, 0.2, 0.1, 0.02); if (BlockFx.chance(4)) BlockFx.scorchAt(p, l, Material.BLACKSTONE); },
+            Waves.ring(p, c, num("radius", 6.5), 9, l -> { FirePower.flame(l); Fx.p(l.clone().add(0, 0.4, 0), Particle.FLAME, 1, 0.1, 0.2, 0.1, 0.02); if (BlockFx.chance(4)) BlockFx.scorchAt(p, l, Material.BLACKSTONE); if (BlockFx.chance(5)) Blasts.pillar(l, 4, Particle.FLAME); if (BlockFx.chance(14)) BlockFx.fireAt(p, l); },
                     (e, center) -> { if (Combat.hit(p, e, dmg)) { ignite(e, ft); Combat.push(e, Combat.away(center, e.getLocation(), kb, 0.3)); } });
             return true;
         }
@@ -106,7 +106,7 @@ public final class FirePower extends Power {
                 if (!p.isOnline()) return;
                 Fx.p(t, Particle.EXPLOSION, 6, radius / 2, 0.5, radius / 2, 0);
                 Fx.p(t, Particle.FLAME, 120, radius / 2, 0.8, radius / 2, 0.2); Fx.p(t, Particle.LAVA, 30, radius / 2, 0.5, radius / 2, 0);
-                Fx.sound(t, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 0.7f); BlockFx.crater(p, t, radius, 2, Material.MAGMA_BLOCK);
+                Fx.sound(t, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 0.7f); BlockFx.crater(p, t, radius, 2, Material.MAGMA_BLOCK); Blasts.fire(p, t, radius * 1.7);
                 Fx.task(1, 7, k -> { Fx.ring(t.clone().add(0, 0.2, 0), radius * (k + 1) / 7.0, 28, FirePower::flame); return true; });
                 for (LivingEntity e : t.getWorld().getNearbyLivingEntities(t, radius)) {
                     if (e.getLocation().distanceSquared(t) > radius * radius) continue;

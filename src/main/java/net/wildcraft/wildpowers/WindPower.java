@@ -40,7 +40,7 @@ public final class WindPower extends Power {
         @Override public boolean cast(Player p) {
             double r = num("radius", 4.5), kb = num("knockback", 0.9), lift = num("lift", 0.35), dmg = num("damage", 0);
             int dur = (int) num("duration", 80), pulse = Math.max(2, (int) num("pulse-ticks", 10));
-            Fx.sound(p.getLocation(), Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1f, 0.6f);
+            Fx.sound(p.getLocation(), Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1f, 0.6f); Blasts.wind(p.getLocation(), 3.5);
             Fx.zone(p, () -> p.isDead() ? null : p.getLocation(), r, dur, pulse, 0,
                     (c, t) -> {
                         if (t == 0) BlockFx.debrisBurst(c, 8);
@@ -81,7 +81,7 @@ public final class WindPower extends Power {
             if (fw.lengthSquared() < 1e-4) fw = new Vector(0, 0, 1);
             final Vector f = fw.normalize();
             Location base = p.getLocation();
-            Fx.sound(base, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.2f, 0.6f); Fx.sound(base, Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1f, 1.1f);
+            Fx.sound(base, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.2f, 0.6f); Blasts.wind(base, range * 0.6); Fx.sound(base, Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1f, 1.1f);
             for (LivingEntity e : p.getWorld().getNearbyLivingEntities(base, range, 2.5, range)) {
                 if (!Combat.targetable(p, e)) continue;
                 Vector to = e.getLocation().toVector().subtract(base.toVector()).setY(0);

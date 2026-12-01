@@ -59,7 +59,7 @@ public final class EarthPower extends Power {
         @Override public boolean cast(Player p) {
             Location c = p.getLocation().add(0, 0.2, 0);
             double dmg = num("damage", 3), kb = num("knockback", 1.1);
-            Fx.sound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 0.5f); Fx.sound(c, Sound.BLOCK_STONE_BREAK, 1.5f, 0.5f);
+            Fx.sound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 0.5f); Blasts.earth(p, c, 4.5); Fx.sound(c, Sound.BLOCK_STONE_BREAK, 1.5f, 0.5f);
             Waves.ring(p, c, num("radius", 7), 12, l -> {
                 Fx.block(l.clone().add(0, 0.3, 0), under(l), 3, 0.25); Fx.dust(l, BROWN, 1.3f, 1, 0.1);
                 if (BlockFx.chance(9)) BlockFx.breakGround(p, l, null, true);
@@ -115,7 +115,7 @@ public final class EarthPower extends Power {
                     l -> { Fx.block(l, Material.STONE, 6, 0.25); Fx.block(l, Material.COBBLESTONE, 3, 0.2); Fx.p(l, Particle.POOF, 1, 0.1, 0.1, 0.1, 0.02); },
                     (loc, hit) -> {
                         Fx.block(loc, Material.STONE, 60, 0.8); Fx.block(loc, Material.COARSE_DIRT, 25, 0.8);
-                        Fx.p(loc, Particle.EXPLOSION, 1, 0, 0, 0, 0); BlockFx.crater(p, loc, radius, 2, null);
+                        Fx.p(loc, Particle.EXPLOSION, 1, 0, 0, 0, 0); BlockFx.crater(p, loc, radius, 2, null); Blasts.earth(p, loc, radius);
                         Fx.sound(loc, Sound.BLOCK_STONE_BREAK, 1.5f, 0.5f); Fx.sound(loc, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 0.8f);
                         for (LivingEntity e : loc.getWorld().getNearbyLivingEntities(loc, radius))
                             if (Combat.hit(p, e, dmg)) Combat.push(e, Combat.away(loc, e.getLocation(), kb, 0.5));
