@@ -62,6 +62,7 @@ public final class EarthPower extends Power {
             Fx.sound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 0.5f); Fx.sound(c, Sound.BLOCK_STONE_BREAK, 1.5f, 0.5f);
             Waves.ring(p, c, num("radius", 7), 12, l -> {
                 Fx.block(l.clone().add(0, 0.3, 0), under(l), 3, 0.25); Fx.dust(l, BROWN, 1.3f, 1, 0.1);
+                if (BlockFx.chance(9)) BlockFx.breakGround(p, l, null, true);
             }, (e, center) -> { if (Combat.hit(p, e, dmg)) Combat.push(e, Combat.away(center, e.getLocation(), kb, 0.4)); });
             return true;
         }
@@ -98,7 +99,7 @@ public final class EarthPower extends Power {
             double dmg = num("damage", 4), kb = num("knockback", 0.9);
             Fx.sound(p.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 0.6f);
             Waves.forward(p, p.getLocation(), p.getLocation().getDirection(), num("range", 11), 1.0, 1.3,
-                    (pt, t) -> { Fx.block(pt.clone().add(0, 0.4, 0), under(pt), 6, 0.3); if (t % 3 == 0) Fx.sound(pt, Sound.BLOCK_STONE_BREAK, 0.6f, 0.7f); },
+                    (pt, t) -> { Fx.block(pt.clone().add(0, 0.4, 0), under(pt), 6, 0.3); if (t % 3 == 0) Fx.sound(pt, Sound.BLOCK_STONE_BREAK, 0.6f, 0.7f); if (t % 2 == 0) BlockFx.breakGround(p, pt, null, true); },
                     (e, d) -> { if (Combat.hit(p, e, dmg)) Combat.push(e, d.clone().multiply(kb).setY(0.5)); });
             return true;
         }
@@ -114,7 +115,7 @@ public final class EarthPower extends Power {
                     l -> { Fx.block(l, Material.STONE, 6, 0.25); Fx.block(l, Material.COBBLESTONE, 3, 0.2); Fx.p(l, Particle.POOF, 1, 0.1, 0.1, 0.1, 0.02); },
                     (loc, hit) -> {
                         Fx.block(loc, Material.STONE, 60, 0.8); Fx.block(loc, Material.COARSE_DIRT, 25, 0.8);
-                        Fx.p(loc, Particle.EXPLOSION, 1, 0, 0, 0, 0);
+                        Fx.p(loc, Particle.EXPLOSION, 1, 0, 0, 0, 0); BlockFx.crater(p, loc, radius, 2, null);
                         Fx.sound(loc, Sound.BLOCK_STONE_BREAK, 1.5f, 0.5f); Fx.sound(loc, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 0.8f);
                         for (LivingEntity e : loc.getWorld().getNearbyLivingEntities(loc, radius))
                             if (Combat.hit(p, e, dmg)) Combat.push(e, Combat.away(loc, e.getLocation(), kb, 0.5));

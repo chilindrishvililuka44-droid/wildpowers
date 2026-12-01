@@ -15,7 +15,17 @@ leveling:
   max-cooldown-reduction: 0.3
   unlock-levels: [1, 1, 5, 10]    # level needed for ability 1, 2, 3, 4
 
+world-effects:                    # temporary craters / scorched ground / debris; everything is restored automatically
+  enabled: true
+  restore-seconds: 15
+  protected-spawn-radius: 240     # no block effects this close to the world spawn (lobby)
+  check-protection: false         # true = ask other plugins via a BlockBreakEvent first (may upset anticheats)
+  max-blocks-per-burst: 400
+  debris: true
+  max-debris: 24
+
 global:
+  debug: false                    # /wp debug: explains why a hit failed
   card-menu-on-join: true         # players without a power get the card menu on join
   card-scale: 0.5                 # size of the floating power cards (raise if text looks small)
   card-spacing: 1.35              # gap between cards

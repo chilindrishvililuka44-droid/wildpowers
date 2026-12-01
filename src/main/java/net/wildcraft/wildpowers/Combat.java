@@ -48,13 +48,18 @@ public final class Combat {
 
     /** targetable + region/PvP-plugin veto via a cancellable zero-ish damage event. */
     public static boolean canHarm(Player src, LivingEntity t) {
-        if (!targetable(src, t)) return false;
+        if (!targetable(src, t)) { debug(src, "not targetable: " + t.getType()); return false; }
         if (!c().getBoolean("global.respect-protection", true)) return true;
         DamageSource ds = DamageSource.builder(DamageType.THROWN).withCausingEntity(src).build();
         EntityDamageByEntityEvent ev = new EntityDamageByEntityEvent(src, t, EntityDamageEvent.DamageCause.PROJECTILE, ds, 0.001);
         checking = true;
         try { Bukkit.getPluginManager().callEvent(ev); } finally { checking = false; }
+        if (ev.isCancelled()) debug(src, "vetoed by a protection/PvP plugin (region?) on " + t.getType());
         return !ev.isCancelled();
+    }
+
+    public static void debug(Player p, String msg) {
+        if (c().getBoolean("global.debug", false)) { p.sendActionBar(net.kyori.adventure.text.Component.text("[WP debug] " + msg)); WildPowers.get().getLogger().info("[debug] " + p.getName() + ": " + msg); }
     }
 
     public static boolean hit(Player src, LivingEntity t, double dmg) {
@@ -64,8 +69,12 @@ public final class Combat {
         if (d > 0) {
             // Indirect damage (causing entity = caster, no direct attacker entity): kill credit is kept, but no
             // player-vs-entity melee event is fired, so anticheats don't see a long-range "reach" hit.
-            DamageSource ds = DamageSource.builder(DamageType.THROWN).withCausingEntity(src).build();
+            DamageSource ds = DamageSource.builder(DamageType.INDIRECT_MAGIC).withCausingEntity(src).build();
+            boolean mob = !(t instanceof Player);
+            if (mob) { t.setNoDamageTicks(0); t.setKiller(src); }
+            double before = t.getHealth();
             t.damage(d, ds);
+            if (mob && !t.isDead() && t.getHealth() >= before - 0.0001) { t.damage(d); debug(src, "damage source ignored, used plain damage on " + t.getType()); }
             ShadowPower.breakCloak(src);
         }
         Power pw = pmg.getPower(src);

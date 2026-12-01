@@ -52,7 +52,7 @@ public final class VoidPower extends Power {
             Bolt.launch(p, p.getEyeLocation().getDirection(), num("speed", 0.9), num("range", 30), 0.9,
                     l -> { energy(l); Fx.p(l, Particle.ENCHANT, 3, 0.3, 0.3, 0.3, 0.5); },
                     (loc, hit) -> {
-                        Fx.sound(loc, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.4f);
+                        Fx.sound(loc, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.4f); BlockFx.sphere(p, loc, 2.8);
                         Fx.p(loc, Particle.REVERSE_PORTAL, 60, 0.6, 0.6, 0.6, 0.4);
                         for (LivingEntity e : loc.getWorld().getNearbyLivingEntities(loc, 2.5)) Combat.hit(p, e, dmg);
                         Fx.zone(p, () -> loc.clone(), r, dur, 4, 0,

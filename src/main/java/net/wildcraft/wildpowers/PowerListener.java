@@ -14,6 +14,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.inventory.EquipmentSlot;
@@ -131,6 +132,11 @@ public final class PowerListener implements Listener {
         int ns = e.getNewSlot();
         e.setCancelled(true);
         if (ns < 4) pm.cast(p, ns);
+    }
+
+    @EventHandler
+    public void onDebrisLand(EntityChangeBlockEvent e) {
+        if (BlockFx.isDebris(e.getEntity())) { e.setCancelled(true); e.getEntity().remove(); }
     }
 
     @EventHandler

@@ -68,7 +68,7 @@ public final class ShadowPower extends Power {
                     (loc, hit) -> {
                         Fx.p(loc, Particle.LARGE_SMOKE, 25, 0.6, 0.6, 0.6, 0.05); Fx.dust(loc, PURPLE, 1.8f, 20, 0.8);
                         Fx.p(loc, Particle.PORTAL, 40, 0.5, 0.5, 0.5, 1);
-                        Fx.sound(loc, Sound.ENTITY_ENDERMAN_HURT, 0.8f, 0.6f);
+                        Fx.sound(loc, Sound.ENTITY_ENDERMAN_HURT, 0.8f, 0.6f); BlockFx.scorch(p, loc, 1.8, Material.BLACKSTONE);
                         for (LivingEntity e : loc.getWorld().getNearbyLivingEntities(loc, radius)) {
                             if (Combat.hit(p, e, dmg)) Combat.push(e, Combat.away(loc, e.getLocation(), kb, 0.3));
                         }

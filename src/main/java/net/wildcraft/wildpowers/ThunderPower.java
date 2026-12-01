@@ -40,6 +40,7 @@ public final class ThunderPower extends Power {
             Fx.sound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.5f, 1.7f);
             Movement.dash(p, num("speed", 1.9), (int) num("ticks", 6), l -> {
                 spark(l);
+                if (BlockFx.chance(2)) BlockFx.scorchAt(p, l, Material.BLACKSTONE);
                 Fx.arc(l, l.clone().add(Fx.rnd() * 2.4, Fx.rnd() * 2.4, Fx.rnd() * 2.4), q -> Fx.p(q, Particle.ELECTRIC_SPARK, 1, 0, 0, 0, 0));
             });
             return true;
@@ -78,7 +79,7 @@ public final class ThunderPower extends Power {
             w.strikeLightningEffect(t); // visual only: no damage, no fire
             Location top = t.clone().add(0, 14, 0);
             for (int i = 0; i < 3; i++) Fx.arc(top.clone().add(Fx.rnd(), 0, Fx.rnd()), t, ThunderPower::spark);
-            Fx.p(t, Particle.EXPLOSION, 1, 0, 0, 0, 0);
+            Fx.p(t, Particle.EXPLOSION, 1, 0, 0, 0, 0); BlockFx.crater(p, t, 2.4, 1, Material.BLACKSTONE);
             Fx.p(t.clone().add(0, 0.5, 0), Particle.ELECTRIC_SPARK, 60, radius / 2, 0.6, radius / 2, 0.5);
             Fx.task(1, 6, k -> { Fx.ring(t.clone().add(0, 0.2, 0), radius * (k + 1) / 6.0, 24, l -> { Fx.dust(l, B, 1.3f, 1, 0); Fx.p(l, Particle.ELECTRIC_SPARK, 1, 0, 0.1, 0, 0.1); }); return true; });
             double dmg = num("damage", 5), kb = num("knockback", 0.6);

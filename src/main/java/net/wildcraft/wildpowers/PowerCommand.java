@@ -54,6 +54,12 @@ public final class PowerCommand implements CommandExecutor, TabCompleter {
                 s.sendMessage(mm("<green>Set " + t.getName() + " to " + (pw == null ? "none" : pw.name)));
                 t.sendMessage(mm(pw == null ? "<gray>Your power was removed." : "<" + pw.tag + ">You now wield " + pw.name + "!"));
             }
+            case "debug" -> {
+                if (!s.hasPermission("wildpowers.admin")) { s.sendMessage(mm("<red>No permission.")); return true; }
+                boolean on = !WildPowers.get().getConfig().getBoolean("global.debug", false);
+                WildPowers.get().getConfig().set("global.debug", on);
+                s.sendMessage(mm("<green>Debug " + (on ? "ON" : "OFF") + ". Hits that fail will explain why in your action bar and the console."));
+            }
             case "level", "xp" -> {
                 if (!s.hasPermission("wildpowers.admin")) { s.sendMessage(mm("<red>No permission.")); return true; }
                 Player t = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : null; int n;
@@ -78,7 +84,7 @@ public final class PowerCommand implements CommandExecutor, TabCompleter {
 
     @Override public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         List<String> out = new ArrayList<>();
-        if (a.length == 1) out.addAll(List.of("list", "info", "cards", "give", "set", "level", "xp", "cast", "reload"));
+        if (a.length == 1) out.addAll(List.of("list", "info", "cards", "give", "set", "level", "xp", "debug", "cast", "reload"));
         else if (a.length == 2 && a[0].equalsIgnoreCase("give")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
         else if (a.length == 3 && a[0].equalsIgnoreCase("give")) { pm.all().forEach(p -> out.add(p.id)); out.add("reset"); }
         else if (a.length == 2 && (a[0].equalsIgnoreCase("set") || a[0].equalsIgnoreCase("level") || a[0].equalsIgnoreCase("xp"))) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));

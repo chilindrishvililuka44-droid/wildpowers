@@ -43,6 +43,7 @@ public final class WindPower extends Power {
             Fx.sound(p.getLocation(), Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1f, 0.6f);
             Fx.zone(p, () -> p.isDead() ? null : p.getLocation(), r, dur, pulse, 0,
                     (c, t) -> {
+                        if (t == 0) BlockFx.debrisBurst(c, 8);
                         for (int k = 0; k < 9; k++) {
                             double rad = 0.4 + k * 0.35, a = t * 0.6 + k * 0.7;
                             Location l = c.clone().add(Math.cos(a) * rad, k * 0.4, Math.sin(a) * rad);

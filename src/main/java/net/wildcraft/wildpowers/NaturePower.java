@@ -38,7 +38,7 @@ public final class NaturePower extends Power {
             Location c = p.getLocation().add(0, 0.2, 0);
             double dmg = num("damage", 3), kb = num("knockback", 0.9);
             Fx.sound(c, Sound.BLOCK_GRASS_BREAK, 1.2f, 0.7f);
-            Waves.ring(p, c, num("radius", 6), 8, l -> { leafy(l); Fx.block(l, Material.OAK_LEAVES, 1, 0.1); },
+            Waves.ring(p, c, num("radius", 6), 8, l -> { leafy(l); Fx.block(l, Material.OAK_LEAVES, 1, 0.1); if (BlockFx.chance(3)) BlockFx.plant(p, l, BlockFx.flower()); },
                     (e, center) -> { if (Combat.hit(p, e, dmg)) Combat.push(e, Combat.away(center, e.getLocation(), kb, 0.3)); });
             return true;
         }
@@ -56,6 +56,7 @@ public final class NaturePower extends Power {
                         Fx.ring(c, r, 16, l -> { for (double h = 0; h <= grow; h += 0.5) Fx.block(l.clone().add(0, h, 0), Material.MANGROVE_ROOTS, 1, 0.1); });
                         Fx.ring(c, r * 0.5, 8, l -> { Fx.block(l.clone().add(0, grow * 0.7, 0), Material.VINE, 1, 0.1); leafy(l.clone().add(0, grow, 0)); });
                         Fx.p(c.clone().add(0, 0.2, 0), Particle.COMPOSTER, 2, r / 2, 0.1, r / 2, 0);
+                        if (BlockFx.chance(4)) BlockFx.scorchAt(p, c.clone().add((Math.random() - .5) * r * 2, 0, (Math.random() - .5) * r * 2), Material.MOSS_BLOCK);
                     },
                     (c, e) -> { if (Combat.slow(e, st, sa)) { Fx.p(e.getLocation().add(0, 0.2, 0), Particle.HAPPY_VILLAGER, 10, 0.4, 0.2, 0.4, 0); Fx.sound(e.getLocation(), Sound.BLOCK_VINE_BREAK, 1f, 0.8f); } });
             return true;

@@ -37,7 +37,7 @@ public final class OceanPower extends Power {
             Bolt.launch(p, dir, num("speed", 1.3), num("range", 28), 0.9, OceanPower::water,
                     (loc, hit) -> {
                         Fx.p(loc, Particle.SPLASH, 60, 0.8, 0.8, 0.8, 0.3); Fx.p(loc, Particle.BUBBLE_POP, 30, 0.8, 0.8, 0.8, 0.1);
-                        Fx.sound(loc, Sound.ENTITY_GENERIC_SPLASH, 1.2f, 0.9f);
+                        Fx.sound(loc, Sound.ENTITY_GENERIC_SPLASH, 1.2f, 0.9f); BlockFx.scorch(p, loc, 2.2, Material.MUD);
                         Fx.task(1, 4, k -> { Fx.ring(loc, radius * (k + 1) / 4.0, 18, OceanPower::water); return true; });
                         for (LivingEntity e : loc.getWorld().getNearbyLivingEntities(loc, radius)) {
                             if (Combat.hit(p, e, dmg)) { e.setFireTicks(0); Combat.push(e, dir.clone().setY(0).normalize().multiply(kb).setY(0.3)); }
@@ -57,6 +57,7 @@ public final class OceanPower extends Power {
                         for (double h = 0; h <= 1.4; h += 0.7) { Location l = pt.clone().add(0, h, 0); Fx.p(l, Particle.SPLASH, 2, 0.2, 0.1, 0.2, 0.05); Fx.dust(l, h > 0.5 ? CYAN : BLUE, 1.3f, 1, 0.15); }
                         Fx.p(pt.clone().add(0, 1.5, 0), Particle.BUBBLE_POP, 1, 0.2, 0.1, 0.2, 0);
                         if (t % 4 == 0) Fx.sound(pt, Sound.BLOCK_WATER_AMBIENT, 0.7f, 1f);
+                        if (t % 2 == 0) BlockFx.scorchAt(p, pt, Material.MUD);
                     },
                     (e, d) -> { if (Combat.hit(p, e, dmg)) { e.setFireTicks(0); Combat.push(e, d.clone().multiply(kb).setY(0.3)); } });
             return true;
